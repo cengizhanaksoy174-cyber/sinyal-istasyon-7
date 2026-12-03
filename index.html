@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SİNYAL: İSTASYON 7</title>
+<style>
+:root{
+  --bg:#04070d; --panel:#081120; --panel2:#0b1729;
+  --amber:#ffb347; --amber-d:rgba(255,179,71,.35);
+  --cyan:#5ff3ec; --cyan-d:rgba(95,243,236,.22);
+  --red:#ff5a4a; --text:#d6dde8; --dim:#5d6e85;
+  --mono:"IBM Plex Mono","Cascadia Mono","Consolas","SF Mono","Menlo","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--mono)}
+body{background:radial-gradient(ellipse at 50% -10%,#0d1d36 0%,#04070d 60%) fixed;overflow-x:hidden}
+button{font-family:inherit}
+#app{max-width:1220px;margin:0 auto;padding:14px 18px 28px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:4px 2px 12px}
+.logo{font-size:15px;letter-spacing:.32em;color:var(--amber);text-shadow:0 0 10px rgba(255,179,71,.45)}
+.logo small{display:block;font-size:10px;letter-spacing:.28em;color:var(--dim);margin-top:4px}
+.hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.clock{font-size:22px;color:var(--cyan);letter-spacing:.1em;text-shadow:0 0 12px rgba(95,243,236,.5);margin-right:10px;font-variant-numeric:tabular-nums}
+.tog{background:transparent;border:1px solid var(--cyan-d);color:var(--cyan);font-size:11px;letter-spacing:.14em;padding:7px 10px;cursor:pointer;border-radius:2px;transition:.2s}
+.tog:hover{background:rgba(95,243,236,.08)}
+.tog.off{color:var(--dim);border-color:rgba(93,110,133,.35)}
+#viz{position:relative;height:210px;border:1px solid var(--cyan-d);background:#02050a;overflow:hidden;border-radius:2px;box-shadow:0 0 30px rgba(0,0,0,.6) inset}
+#cv{width:100%;height:100%;display:block}
+.viz-label{position:absolute;left:12px;top:10px;font-size:10.5px;letter-spacing:.2em;color:var(--cyan);opacity:.85;text-shadow:0 0 6px rgba(95,243,236,.6)}
+.viz-rec{position:absolute;right:12px;top:10px;font-size:10.5px;letter-spacing:.2em;color:var(--red)}
+.viz-rec::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:6px;animation:blink 1.2s infinite;vertical-align:1px}
+.grid{display:grid;grid-template-columns:1fr 300px;gap:16px;margin-top:16px}
+#story{position:relative;background:linear-gradient(180deg,var(--panel) 0%,#060d19 100%);border:1px solid var(--cyan-d);padding:22px 28px 22px;min-height:440px;border-radius:2px;cursor:default}
+#story.typing{cursor:pointer}
+.scene-title{font-size:11px;letter-spacing:.26em;color:var(--amber);margin-bottom:18px;display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--amber-d);padding-bottom:10px}
+.scene-title span:last-child{color:var(--dim)}
+#text p{margin:0 0 15px;font-size:15.5px;line-height:1.78;color:var(--text);white-space:pre-wrap}
+#text p.radio{color:var(--cyan);border-left:2px solid var(--cyan);padding:2px 0 2px 14px;text-shadow:0 0 8px rgba(95,243,236,.25);font-style:italic}
+#text p.sys{color:var(--amber);font-size:12px;letter-spacing:.14em;line-height:1.6;text-shadow:0 0 8px rgba(255,179,71,.3)}
+#text p.doc{background:rgba(255,179,71,.05);border:1px solid rgba(255,179,71,.18);padding:10px 14px;color:#efe2c8}
+#text p.cur::after{content:"▌";color:var(--amber);animation:blink .7s steps(1) infinite;margin-left:2px}
+.skiphint{position:absolute;right:16px;bottom:10px;font-size:10px;letter-spacing:.18em;color:var(--dim);opacity:0;transition:.3s}
+#story.typing .skiphint{opacity:.8}
+#choices{display:flex;flex-direction:column;gap:9px;margin-top:20px}
+.choice{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;background:rgba(255,179,71,.03);border:1px solid var(--amber-d);color:var(--text);padding:12px 14px;font-size:14px;line-height:1.5;cursor:pointer;border-radius:2px;transition:.18s;opacity:0;transform:translateY(6px);animation:rise .35s forwards}
+.choice:hover:not(:disabled){background:rgba(255,179,71,.1);border-color:var(--amber);box-shadow:0 0 18px rgba(255,179,71,.15)}
+.choice .k{flex:none;width:22px;height:22px;border:1px solid var(--amber);color:var(--amber);font-size:11px;display:grid;place-items:center;margin-top:1px}
+.choice .l{flex:1}
+.choice .note{display:block;font-size:11px;color:var(--amber);opacity:.75;letter-spacing:.06em;margin-top:3px}
+.choice .lock{display:block;font-size:11px;color:var(--red);letter-spacing:.06em;margin-top:3px}
+.choice.locked{border-style:dashed;border-color:rgba(255,90,74,.3);color:var(--dim);cursor:not-allowed;background:transparent}
+.choice.locked .k{border-color:var(--dim);color:var(--dim)}
+.choice.done{border-color:rgba(93,110,133,.3);color:var(--dim);cursor:default;background:transparent}
+.choice.done .k{border-color:var(--dim);color:var(--dim)}
+.choice:disabled{cursor:default}
+@keyframes rise{to{opacity:1;transform:none}}
+@keyframes blink{50%{opacity:0}}
+/* HUD */
+#hud{background:var(--panel);border:1px solid var(--cyan-d);padding:16px;border-radius:2px;align-self:start;position:sticky;top:12px}
+.hud-h{font-size:10.5px;letter-spacing:.26em;color:var(--dim);margin-bottom:14px}
+.meter{margin-bottom:16px;position:relative}
+.mh{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.2em;margin-bottom:6px}
+.mh b{font-weight:normal;font-variant-numeric:tabular-nums}
+.bar{height:9px;background:#030810;border:1px solid rgba(95,243,236,.15);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;width:50%;transition:width .8s cubic-bezier(.2,.8,.2,1),background .5s}
+#m-energy .mh{color:var(--amber)} #b-energy{background:linear-gradient(90deg,#b86d1c,var(--amber));box-shadow:0 0 10px rgba(255,179,71,.6)}
+#m-energy.crit .mh{color:var(--red);animation:blink 1s steps(1) infinite} #m-energy.crit #b-energy{background:var(--red);box-shadow:0 0 10px var(--red)}
+#m-trust .mh{color:var(--cyan)} #b-trust{background:linear-gradient(90deg,#1d7f86,var(--cyan));box-shadow:0 0 10px rgba(95,243,236,.6)}
+#m-ev .mh{color:#e8d9b6}
+.pips{display:flex;gap:5px}
+.pips i{flex:1;height:9px;border:1px solid rgba(255,179,71,.3);background:#030810;transition:.4s}
+.pips i.on{background:var(--amber);box-shadow:0 0 8px rgba(255,179,71,.7)}
+#evlist{list-style:none;margin:12px 0 0;padding:0;font-size:11.5px;line-height:1.45}
+#evlist li{padding:7px 0;border-top:1px dashed rgba(93,110,133,.25);color:var(--dim)}
+#evlist li.on{color:#efe2c8}
+#evlist li.on b{color:var(--amber);font-weight:normal;display:block;letter-spacing:.05em}
+#evlist li.new{animation:flash 1.4s}
+@keyframes flash{0%,40%{background:rgba(255,179,71,.25)}100%{background:transparent}}
+.delta{position:absolute;right:0;top:-6px;font-size:11px;letter-spacing:.1em;pointer-events:none;animation:floatup 1.5s forwards}
+.delta.pos{color:var(--cyan)} .delta.neg{color:var(--red)}
+@keyframes floatup{0%{opacity:0;transform:translateY(6px)}15%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+.hud-foot{font-size:10px;color:var(--dim);letter-spacing:.12em;line-height:1.6;margin-top:14px;border-top:1px solid rgba(93,110,133,.2);padding-top:10px}
+/* frequency mini-game */
+.freq{margin-top:6px;border:1px solid var(--cyan-d);background:#030a14;padding:16px;border-radius:2px}
+.freq-top{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;letter-spacing:.2em;color:var(--dim)}
+.freq-top b{font-size:26px;color:var(--cyan);font-weight:normal;letter-spacing:.06em;text-shadow:0 0 12px rgba(95,243,236,.6);font-variant-numeric:tabular-nums}
+.frow{display:flex;align-items:center;gap:10px;margin:14px 0 10px}
+.nudge{width:34px;height:34px;flex:none;background:transparent;border:1px solid var(--cyan-d);color:var(--cyan);font-size:18px;cursor:pointer}
+.nudge:hover:not(:disabled){background:rgba(95,243,236,.1)}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:30px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:repeating-linear-gradient(90deg,rgba(95,243,236,.5) 0 1px,transparent 1px 10%),#0f2238;border:none}
+input[type=range]::-moz-range-track{height:4px;background:#0f2238}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:26px;margin-top:-11px;background:var(--amber);border:none;box-shadow:0 0 12px var(--amber)}
+input[type=range]::-moz-range-thumb{width:14px;height:26px;background:var(--amber);border:none;border-radius:0;box-shadow:0 0 12px var(--amber)}
+input[type=range]:disabled{opacity:.5}
+.clar{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.18em;color:var(--dim)}
+.clar .bar{flex:1}
+#fcb{background:var(--cyan);box-shadow:0 0 10px var(--cyan);width:0}
+.fmsg{margin-top:14px;min-height:72px;font-size:14px;line-height:1.7;color:#7fa3b0;letter-spacing:.04em;word-break:break-word}
+.fmsg.locked{color:var(--cyan);text-shadow:0 0 10px rgba(95,243,236,.5)}
+.fst{margin-top:10px;font-size:11px;letter-spacing:.16em;color:var(--amber)}
+/* overlays */
+.overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(2,4,9,.88);backdrop-filter:blur(3px);padding:20px;overflow:auto}
+.overlay.hidden{display:none}
+.card{max-width:640px;width:100%;background:linear-gradient(180deg,#0a1426,#050b16);border:1px solid var(--cyan-d);padding:34px 36px;box-shadow:0 0 60px rgba(95,243,236,.08);border-radius:2px}
+.start h1{margin:0;font-weight:normal;font-size:clamp(30px,6vw,46px);letter-spacing:.2em;color:var(--amber);text-shadow:0 0 18px rgba(255,179,71,.55)}
+.start h1 span{color:var(--cyan);text-shadow:0 0 18px rgba(95,243,236,.55)}
+.start .sub{font-size:11px;letter-spacing:.3em;color:var(--dim);margin:10px 0 26px}
+.start p{font-size:14.5px;line-height:1.75;margin:0 0 14px}
+.start ul{font-size:12px;letter-spacing:.06em;color:var(--dim);line-height:1.9;padding-left:18px;margin:18px 0 26px}
+.big{display:inline-block;background:transparent;border:1px solid var(--amber);color:var(--amber);padding:14px 26px;font-size:13px;letter-spacing:.3em;cursor:pointer;transition:.2s;text-shadow:0 0 8px rgba(255,179,71,.5)}
+.big:hover{background:rgba(255,179,71,.12);box-shadow:0 0 26px rgba(255,179,71,.25)}
+.glitch{animation:glitch 5s infinite}
+@keyframes glitch{0%,92%,100%{transform:none;opacity:1}93%{transform:translateX(3px) skewX(8deg);opacity:.7}95%{transform:translateX(-2px);opacity:1}97%{transform:translateX(1px) skewX(-4deg)}}
+/* keypad */
+.kp{max-width:340px;text-align:center}
+.kp h3{margin:0 0 6px;font-weight:normal;font-size:12px;letter-spacing:.26em;color:var(--amber)}
+.kp .lbl{font-size:12.5px;color:var(--dim);line-height:1.6;margin-bottom:16px}
+.kp-disp{font-size:34px;letter-spacing:.5em;padding:12px 0 12px .5em;border:1px solid var(--cyan-d);background:#020710;color:var(--cyan);text-shadow:0 0 12px var(--cyan);margin-bottom:8px;font-variant-numeric:tabular-nums}
+.kp-msg{font-size:11px;letter-spacing:.16em;min-height:34px;color:var(--dim);line-height:1.5}
+.kp-msg.err{color:var(--red)} .kp-msg.ok{color:var(--cyan)}
+.kp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 16px}
+.kp-grid button{height:50px;background:#071225;border:1px solid rgba(95,243,236,.2);color:var(--text);font-size:18px;cursor:pointer;transition:.12s}
+.kp-grid button:hover{border-color:var(--cyan);color:var(--cyan)}
+.kp-grid button:active{transform:scale(.96)}
+.kp-grid .fn{font-size:11px;letter-spacing:.14em;color:var(--amber)}
+.shake-x{animation:shx .4s}
+@keyframes shx{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.link{background:none;border:none;color:var(--dim);font-size:11px;letter-spacing:.2em;cursor:pointer;text-decoration:underline}
+/* report */
+.report{max-width:760px}
+.rp-h{display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:.24em;color:var(--dim);border-bottom:1px dashed var(--amber-d);padding-bottom:12px;margin-bottom:22px;gap:10px;flex-wrap:wrap}
+.rp-end{font-size:clamp(24px,4.5vw,34px);letter-spacing:.16em;color:var(--amber);text-shadow:0 0 16px rgba(255,179,71,.5);margin:0}
+.rp-sub{color:var(--cyan);font-size:13px;letter-spacing:.12em;margin:8px 0 22px}
+.rp-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:24px}
+.rp-stats div{border:1px solid var(--cyan-d);padding:10px 12px;font-size:10px;letter-spacing:.18em;color:var(--dim)}
+.rp-stats b{display:block;font-size:20px;color:var(--text);font-weight:normal;letter-spacing:.06em;margin-top:4px}
+.rp-sec{font-size:10.5px;letter-spacing:.26em;color:var(--amber);margin:18px 0 8px}
+.rp-list{list-style:none;padding:0;margin:0;font-size:13px;line-height:1.6}
+.rp-list li{padding:6px 0;border-top:1px dashed rgba(93,110,133,.25);display:flex;gap:12px}
+.rp-list li span{color:var(--dim);flex:none;font-variant-numeric:tabular-nums}
+.rp-list li.off{color:var(--dim)}
+.rp-ends{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rp-ends div{border:1px solid rgba(93,110,133,.3);padding:10px;font-size:11px;letter-spacing:.1em;color:var(--dim);line-height:1.6}
+.rp-ends div.on{border-color:var(--amber);color:var(--amber)}
+.rp-ends small{display:block;color:var(--dim);letter-spacing:.06em}
+.rp-foot{display:flex;justify-content:space-between;align-items:center;margin-top:28px;gap:12px;flex-wrap:wrap}
+/* CRT */
+.crt-lines{position:fixed;inset:0;pointer-events:none;z-index:80;background:repeating-linear-gradient(180deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+.crt-vig{position:fixed;inset:0;pointer-events:none;z-index:81;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%);animation:flick 6s infinite}
+@keyframes flick{0%,100%{opacity:1}48%{opacity:.92}50%{opacity:1}73%{opacity:.95}}
+body.nocrt .crt-lines,body.nocrt .crt-vig{display:none}
+.shake{animation:shk .6s}
+@keyframes shk{10%,50%,90%{transform:translate(-3px,1px)}30%,70%{transform:translate(3px,-2px)}}
+@media (max-width:860px){
+  .grid{grid-template-columns:1fr}
+  #hud{position:static;order:-1}
+  #viz{height:170px}
+  #story{padding:18px 18px 30px;min-height:0}
+  .rp-stats{grid-template-columns:repeat(2,1fr)}
+  .rp-ends{grid-template-columns:1fr}
+  .card{padding:26px 20px}
+}
+@media (prefers-reduced-motion:reduce){.glitch,.crt-vig{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">SİNYAL: İSTASYON 7<small>KUZEY DİNLEME AĞI · 14 OCAK 1994</small></div>
+    <div class="hdr-right">
+      <div class="clock" id="clock">03:12</div>
+      <button class="tog" id="tSound">SES: AÇIK</button>
+      <button class="tog" id="tAmb">AMBİYANS: AÇIK</button>
+      <button class="tog" id="tCrt">CRT: AÇIK</button>
+    </div>
+  </header>
+  <div id="viz">
+    <canvas id="cv"></canvas>
+    <div class="viz-label" id="vizLabel">DIŞ ORTAM · RÜZGÂR 92 KM/S · OSİLOSKOP 44.8 MHz</div>
+    <div class="viz-rec">CANLI</div>
+  </div>
+  <main class="grid">
+    <section id="story">
+      <div class="scene-title"><span id="sTitle"></span><span id="sTime"></span></div>
+      <div id="text"></div>
+      <div id="mini"></div>
+      <div id="choices"></div>
+      <div class="skiphint">TAMAMLAMAK İÇİN TIKLA · BOŞLUK</div>
+    </section>
+    <aside id="hud">
+      <div class="hud-h">İSTASYON DURUMU</div>
+      <div class="meter" id="m-energy"><div class="mh"><span>ENERJİ</span><b id="v-energy">72%</b></div><div class="bar"><i id="b-energy"></i></div></div>
+      <div class="meter" id="m-trust"><div class="mh"><span>GÜVEN</span><b id="v-trust">20%</b></div><div class="bar"><i id="b-trust"></i></div></div>
+      <div class="meter" id="m-ev"><div class="mh"><span>KANIT</span><b id="v-ev">0 / 6</b></div><div class="pips" id="pips"></div></div>
+      <ul id="evlist"></ul>
+      <div class="hud-foot">SEÇİM: 1–4 TUŞLARI<br>METİN: TIKLA / BOŞLUK</div>
+    </aside>
+  </main>
+</div>
+
+<div class="overlay" id="start">
+  <div class="card start">
+    <h1 class="glitch">SİNYAL<span>:</span><br>İSTASYON 7</h1>
+    <div class="sub">ETKİLEŞİMLİ BİR TELSİZ HİKÂYESİ · 1994 · KUTUP DAİRESİ</div>
+    <p>Kuzey Kutup Dairesi'nde, kar fırtınasının ortasında, unutulmuş bir dinleme istasyonunda gece vardiyasındasın. Tek başınasın.</p>
+    <p>Saat 03:12'de yasaklı bir frekanstan bir yardım çağrısı geliyor. Arayan, yedi yıldır kapalı olan İstasyon 6'dan konuştuğunu söylüyor.</p>
+    <ul>
+      <li>Enerjini dikkatli kullan. Karanlık, bu istasyonda bir son demektir.</li>
+      <li>Arşivdeki her belge, kapıdaki sese dair bir şey söyler.</li>
+      <li>Kulaklıkla oynanması önerilir. Yaklaşık 5–8 dakika sürer.</li>
+    </ul>
+    <button class="big" id="btnStart">VARDİYAYA BAŞLA</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="keypad">
+  <div class="card kp" id="kpCard">
+    <h3>ŞİFRELİ KASA · DR. E. KAYA</h3>
+    <div class="lbl">Kilidin çelik kapağına kazınmış tek satır:<br><span style="color:var(--amber)">“SON YAYIN.”</span></div>
+    <div class="kp-disp" id="kpDisp">____</div>
+    <div class="kp-msg" id="kpMsg">DÖRT HANELİ KOD GİRİN</div>
+    <div class="kp-grid" id="kpGrid"></div>
+    <button class="link" id="kpClose">VAZGEÇ</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="report">
+  <div class="card report" id="reportCard"></div>
+</div>
+
+<div class="crt-lines"></div>
+<div class="crt-vig"></div>
+
+<script>
+(function(){
+"use strict";
+const $ = s => document.querySelector(s);
+
+/* ================= AUDIO ================= */
+const sfx = (() => {
+  let ctx = null, master, amb, droneG, staticG, noiseBuf;
+  let soundOn = true, ambOn = true, lastKey = 0;
+  function init(){
+    if (ctx){ if (ctx.state === "suspended") ctx.resume(); return; }
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ ctx = null; return; }
+    master = ctx.createGain(); master.gain.value = soundOn ? 0.7 : 0; master.connect(ctx.destination);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    amb = ctx.createGain(); amb.gain.value = 0; amb.connect(master);
+    // wind
+    const n1 = loopNoise(0);
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 420; bp.Q.value = 0.7;
+    const wg = ctx.createGain(); wg.gain.value = 0.32;
+    n1.connect(bp); bp.connect(wg); wg.connect(amb);
+    const l1 = ctx.createOscillator(); l1.frequency.value = 0.09;
+    const l1g = ctx.createGain(); l1g.gain.value = 260; l1.connect(l1g); l1g.connect(bp.frequency);
+    const l2 = ctx.createOscillator(); l2.frequency.value = 0.17;
+    const l2g = ctx.createGain(); l2g.gain.value = 0.16; l2.connect(l2g); l2g.connect(wg.gain);
+    l1.start(); l2.start();
+    // radio hiss
+    const n2 = loopNoise(0.7);
+    const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2600;
+    const hg = ctx.createGain(); hg.gain.value = 0.022;
+    n2.connect(hp); hp.connect(hg); hg.connect(amb);
+    // tuning static
+    const n3 = loopNoise(1.3);
+    const bp2 = ctx.createBiquadFilter(); bp2.type = "bandpass"; bp2.frequency.value = 1700; bp2.Q.value = 0.5;
+    staticG = ctx.createGain(); staticG.gain.value = 0;
+    n3.connect(bp2); bp2.connect(staticG); staticG.connect(master);
+    // tension drone
+    const o1 = ctx.createOscillator(); o1.type = "sawtooth"; o1.frequency.value = 43.6;
+    const o2 = ctx.createOscillator(); o2.type = "sawtooth"; o2.frequency.value = 44.3;
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 150;
+    droneG = ctx.createGain(); droneG.gain.value = 0;
+    o1.connect(lp); o2.connect(lp); lp.connect(droneG); droneG.connect(master);
+    o1.start(); o2.start();
+    amb.gain.setTargetAtTime(ambOn ? 0.55 : 0, ctx.currentTime, 1.5);
+  }
+  function loopNoise(off){
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.start(0, off); return s;
+  }
+  function tone(f, dur, type, vol, delay, slide){
+    if (!ctx) return;
+    const t = ctx.currentTime + (delay || 0);
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function burst(dur, vol, freq, q, delay){
+    if (!ctx) return;
+    const t = ctx.currentTime + (delay || 0);
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(master);
+    s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+  }
+  return {
+    init,
+    key(){ const n = performance.now(); if (n - lastKey < 38) return; lastKey = n;
+      burst(0.028, 0.16, 2200 + Math.random() * 1800, 1.4); tone(140 + Math.random()*30, 0.03, "square", 0.012); },
+    click(){ tone(620, 0.05, "square", 0.045); tone(930, 0.05, "square", 0.035, 0.035); },
+    radio(){ tone(1000, 0.09, "sine", 0.07); tone(1480, 0.1, "sine", 0.07, 0.12); burst(0.15, 0.06, 2500, 0.8, 0.24); },
+    evidence(){ [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, "triangle", 0.06, i * 0.07)); },
+    error(){ tone(130, 0.22, "square", 0.06); tone(98, 0.3, "square", 0.06, 0.12); },
+    success(){ [392, 523, 659, 784].forEach((f, i) => tone(f, 0.3, "sine", 0.07, i * 0.09)); },
+    hit(){ tone(78, 2.2, "sine", 0.45, 0, 30); tone(156, 1.2, "triangle", 0.08, 0, 60); burst(1.4, 0.22, 180, 0.6); },
+    knock(){ [0, 0.32, 0.64].forEach(d => { tone(70, 0.18, "sine", 0.5, d, 45); burst(0.08, 0.25, 300, 1, d); }); },
+    setTension(t){ if (!ctx) return; droneG.gain.setTargetAtTime(t > 0.45 ? (t - 0.45) * 0.24 : 0, ctx.currentTime, 1.4); },
+    setStatic(v){ if (!ctx) return; staticG.gain.setTargetAtTime(v, ctx.currentTime, 0.08); },
+    toggleSound(){ soundOn = !soundOn; if (ctx) master.gain.setTargetAtTime(soundOn ? 0.7 : 0, ctx.currentTime, 0.1); return soundOn; },
+    toggleAmb(){ ambOn = !ambOn; if (ctx) amb.gain.setTargetAtTime(ambOn ? 0.55 : 0, ctx.currentTime, 0.6); return ambOn; }
+  };
+})();
+
+/* ================= CANVAS ================= */
+const viz = { tension: .15, target: .15, mode: "storm", noise: null, t: 0 };
+const cv = $("#cv"), g = cv.getContext("2d");
+let W = 0, H = 0;
+const flakes = [];
+for (let i = 0; i < 190; i++) flakes.push({ x: Math.random(), y: Math.random(), z: .25 + Math.random() * .75 });
+function resize(){
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const r = cv.getBoundingClientRect(); W = r.width; H = r.height;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resize);
+function lerp(a, b, k){ return a + (b - a) * k; }
+function waveColor(t){
+  const C = [[95,243,236],[255,179,71],[255,70,60]];
+  let a, b, k;
+  if (t < .6){ a = C[0]; b = C[1]; k = t / .6; } else { a = C[1]; b = C[2]; k = (t - .6) / .4; }
+  return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)].map(Math.round);
+}
+function drawStation(x, y, s, lightOn, lightCol){
+  g.fillStyle = "#020509";
+  g.fillRect(x, y - 26 * s, 64 * s, 26 * s);
+  g.fillRect(x + 8 * s, y - 38 * s, 22 * s, 12 * s);
+  g.fillRect(x + 46 * s, y - 70 * s, 2 * s, 44 * s);
+  g.beginPath(); g.moveTo(x + 36 * s, y - 70 * s); g.lineTo(x + 58 * s, y - 70 * s); g.strokeStyle = "#020509"; g.lineWidth = 2 * s; g.stroke();
+  if (lightOn){ g.fillStyle = lightCol; g.shadowColor = lightCol; g.shadowBlur = 12; g.fillRect(x + 45 * s, y - 74 * s, 4 * s, 4 * s); g.shadowBlur = 0; }
+  g.fillStyle = "rgba(255,179,71,.55)"; if (viz.mode !== "dark") g.fillRect(x + 14 * s, y - 18 * s, 8 * s, 6 * s);
+}
+let lastTs = 0;
+function frame(ts){
+  const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016); lastTs = ts; viz.t += dt;
+  viz.tension += (viz.target - viz.tension) * Math.min(1, dt * 1.2);
+  const T = viz.tension, t = viz.t, mode = viz.mode;
+  if (!W) resize();
+  // background
+  let bg = g.createLinearGradient(0, 0, 0, H);
+  if (mode === "dark"){ bg.addColorStop(0, "#010204"); bg.addColorStop(1, "#030508"); }
+  else if (mode === "dawn"){ bg.addColorStop(0, "#0a1630"); bg.addColorStop(.6, "#3a3352"); bg.addColorStop(1, "#e3925a"); }
+  else if (mode === "camera"){ bg.addColorStop(0, "#0b1410"); bg.addColorStop(1, "#18241c"); }
+  else { bg.addColorStop(0, "#030816"); bg.addColorStop(1, lerp(0,1,T) > .7 ? "#1a0b10" : "#0b1830"); }
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+  const hy = H * .8;
+  if (mode === "camera"){
+    // door frame & figure
+    const cx = W * .5;
+    g.fillStyle = "#26332a"; g.fillRect(cx - 70, H * .12, 140, H * .88);
+    g.fillStyle = "#121b15"; g.fillRect(cx - 58, H * .18, 116, H * .82);
+    const sway = Math.sin(t * 1.3) * 2;
+    g.fillStyle = "#050806";
+    g.beginPath(); g.arc(cx + sway, H * .38, 14, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.moveTo(cx - 26 + sway, H); g.lineTo(cx - 18 + sway, H * .46); g.lineTo(cx + 18 + sway, H * .46); g.lineTo(cx + 26 + sway, H); g.fill();
+    g.fillRect(cx + 16 + sway, H * .48, 22, 6);
+    const hot = g.createRadialGradient(cx + sway, H * .6, 2, cx + sway, H * .6, 26);
+    const pulse = .35 + .15 * Math.sin(t * 2.2);
+    hot.addColorStop(0, "rgba(255,150,60," + pulse + ")"); hot.addColorStop(1, "rgba(255,150,60,0)");
+    g.fillStyle = hot; g.fillRect(cx - 40, H * .4, 80, 80);
+    for (let i = 0; i < 260; i++){ g.fillStyle = "rgba(200,255,210," + (Math.random() * .12) + ")"; g.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5); }
+    g.fillStyle = "rgba(170,255,190,.8)"; g.font = "11px Consolas, monospace";
+    g.fillText("KAM-2 · DIŞ KAPI · TERMAL", 12, H - 12);
+    if (Math.floor(t * 8) % 13 === 0){ g.fillStyle = "rgba(200,255,210,.08)"; g.fillRect(0, Math.random() * H, W, 8); }
+  } else {
+    // far hills
+    g.fillStyle = mode === "dark" ? "#020306" : (mode === "dawn" ? "#1b2238" : "#0a1426");
+    g.beginPath(); g.moveTo(0, hy);
+    for (let x = 0; x <= W; x += 20) g.lineTo(x, hy - 14 - Math.sin(x * .011) * 10 - Math.sin(x * .031) * 5);
+    g.lineTo(W, H); g.lineTo(0, H); g.fill();
+    g.fillStyle = mode === "dark" ? "#030409" : (mode === "dawn" ? "#c9b8b0" : "#13233b");
+    g.fillRect(0, hy, W, H - hy);
+    const blink = Math.sin(t * 3) > 0;
+    drawStation(W * .08, hy + 2, 1, mode !== "dark" && blink, "#ffb347");
+    drawStation(W * .82, hy - 4, .45, blink && mode !== "dawn", "rgba(255,70,60,.9)");
+  }
+  // oscilloscope
+  const cy = H * .42, A = H * .17;
+  if (mode !== "camera"){
+    g.strokeStyle = "rgba(95,243,236,.06)"; g.lineWidth = 1;
+    for (let x = 0; x < W; x += 40){ g.beginPath(); g.moveTo(x, cy - A * 1.4); g.lineTo(x, cy + A * 1.4); g.stroke(); }
+    for (let k = -2; k <= 2; k++){ g.beginPath(); g.moveTo(0, cy + k * A * .7); g.lineTo(W, cy + k * A * .7); g.stroke(); }
+    const col = mode === "dark" ? [255, 70, 60] : (mode === "dawn" ? [95, 243, 236] : waveColor(T));
+    const nz = viz.noise != null ? viz.noise * 1.3 : (mode === "dark" ? .04 : T * .32);
+    const amp = mode === "dark" ? .05 + (Math.random() < .02 ? .9 : 0) : (mode === "dawn" ? .25 : .55 + T * .35);
+    const freq = 2 + T * 9, speed = 2 + T * 7;
+    g.strokeStyle = "rgba(" + col.join(",") + ",.9)"; g.lineWidth = 1.6;
+    g.shadowColor = "rgba(" + col.join(",") + ",.9)"; g.shadowBlur = 10;
+    g.beginPath();
+    for (let x = 0; x <= W; x += 3){
+      const p = x / W * Math.PI * 2 * freq - t * speed;
+      let y = Math.sin(p) * (0.65 + 0.35 * Math.sin(t * .7 + x * .004));
+      y += Math.sin(p * 2.7 + t) * .25 * T;
+      y = y * amp + (Math.random() - .5) * nz;
+      x === 0 ? g.moveTo(x, cy + y * A) : g.lineTo(x, cy + y * A);
+    }
+    g.stroke(); g.shadowBlur = 0;
+  }
+  // snow
+  const wind = mode === "dawn" ? 15 : 40 + T * 280, fall = mode === "dawn" ? 18 : 30;
+  for (const f of flakes){
+    f.x += (wind * f.z * dt) / W; f.y += ((fall + 70 * f.z) * dt) / H;
+    if (f.x > 1){ f.x -= 1; } if (f.y > 1){ f.y -= 1; f.x = Math.random(); }
+    const a = mode === "dark" ? .15 : .25 + .6 * f.z;
+    g.fillStyle = "rgba(230,240,255," + a + ")";
+    const sz = 0.6 + f.z * 2;
+    g.fillRect(f.x * W, f.y * H, sz + (wind / 400) * f.z * 3, sz);
+  }
+  // vignette
+  const vg = g.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, W * .7);
+  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.55)");
+  g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ================= STATE ================= */
+const EV = {
+  sinyal:   { t: "Gizli Mesaj · 44.8 MHz", d: "“Saatler hep aynı yerde duruyor: dört on yedi.”" },
+  sessiz:   { t: "Spektrum Kaydı", d: "Seste nefes boşluğu yok. Derinde ikinci, zayıf bir iz." },
+  personel: { t: "Personel Dosyası 6/P", d: "1994 gizli ekip: S. Arda, sicil 7731." },
+  rapor:    { t: "Olay Raporu K-7", d: "1987: sinyal personelin seslerini taklit etti. Son yayın 04:17." },
+  gunluk:   { t: "Elif Kaya'nın Günlüğü", d: "“Yankının sıcaklığı yok.” Bakanlık biliyordu." },
+  kamera:   { t: "KAM-2 Termal Görüntü", d: "Kapıdaki figürün göğsünde sıcaklık izi." }
+};
+const EV_ORDER = ["sinyal", "sessiz", "personel", "rapor", "gunluk", "kamera"];
+const state = {};
+let current = null, cleanupMini = null;
+function reset(){
+  Object.assign(state, { energy: 72, trust: 20, ev: [], flags: {}, decisions: [], ending: null });
+}
+const has = id => state.ev.includes(id);
+function decide(text){ state.decisions.push({ t: current ? current.time : "--:--", text }); }
+function mod(key, delta){
+  const before = state[key];
+  state[key] = Math.max(0, Math.min(100, state[key] + delta));
+  const real = state[key] - before;
+  if (real !== 0){
+    const m = $(key === "energy" ? "#m-energy" : "#m-trust");
+    const s = document.createElement("span");
+    s.className = "delta " + (real > 0 ? "pos" : "neg");
+    s.textContent = (real > 0 ? "+" : "") + real;
+    m.appendChild(s); setTimeout(() => s.remove(), 1500);
+  }
+  renderHud();
+}
+function addEv(id){
+  if (has(id)) return;
+  state.ev.push(id); sfx.evidence(); renderHud(id);
+}
+function renderHud(newId){
+  $("#v-energy").textContent = state.energy + "%";
+  $("#b-energy").style.width = state.energy + "%";
+  $("#m-energy").classList.toggle("crit", state.energy < 25);
+  $("#v-trust").textContent = state.trust + "%";
+  $("#b-trust").style.width = state.trust + "%";
+  $("#v-ev").textContent = state.ev.length + " / 6";
+  $("#pips").innerHTML = EV_ORDER.map((_, i) => '<i class="' + (i < state.ev.length ? "on" : "") + '"></i>').join("");
+  const ul = $("#evlist");
+  if (!state.ev.length){ ul.innerHTML = '<li>— kayıt yok —</li>'; return; }
+  ul.innerHTML = state.ev.map(id => '<li class="on' + (id === newId ? " new" : "") + '"><b>' + EV[id].t + '</b>' + EV[id].d + '</li>').join("");
+}
+
+/* ================= TYPEWRITER ================= */
+let tw = null;
+function typeOut(paras, done){
+  const box = $("#text"); box.innerHTML = "";
+  const story = $("#story"); story.classList.add("typing");
+  const items = paras.filter(Boolean).map(p => {
+    let cls = "", t = p;
+    if (p.startsWith("> ")){ cls = "radio"; t = p.slice(2); }
+    else if (p.startsWith("# ")){ cls = "sys"; t = p.slice(2); }
+    else if (p.startsWith("= ")){ cls = "doc"; t = p.slice(2); }
+    return { cls, t, el: null };
+  });
+  let i = 0, j = 0;
+  function mk(it){ it.el = document.createElement("p"); it.el.className = it.cls; box.appendChild(it.el); if (it.cls === "radio") sfx.radio(); }
+  function end(){
+    clearInterval(timer); tw = null; story.classList.remove("typing");
+    box.querySelectorAll(".cur").forEach(e => e.classList.remove("cur"));
+    done();
+  }
+  const timer = setInterval(() => {
+    for (let k = 0; k < 2; k++){
+      if (i >= items.length){ end(); return; }
+      const it = items[i];
+      if (!it.el){ box.querySelectorAll(".cur").forEach(e => e.classList.remove("cur")); mk(it); it.el.classList.add("cur"); }
+      j++; it.el.textContent = it.t.slice(0, j);
+      const ch = it.t[j - 1];
+      if (ch && ch !== " " && j % 2 === 0) sfx.key();
+      if (j >= it.t.length){ i++; j = 0; }
+    }
+  }, 24);
+  tw = { finish(){
+    items.forEach(it => { if (!it.el){ it.el = document.createElement("p"); it.el.className = it.cls; box.appendChild(it.el); } it.el.textContent = it.t; });
+    end();
+  } };
+}
+$("#story").addEventListener("click", () => { if (tw) tw.finish(); });
+
+/* ================= CHOICES ================= */
+function renderChoices(list){
+  const box = $("#choices"); box.innerHTML = "";
+  list.filter(Boolean).forEach((c, idx) => {
+    const b = document.createElement("button");
+    b.className = "choice" + (c.locked ? " locked" : "") + (c.done ? " done" : "");
+    b.style.animationDelay = (idx * 0.08) + "s";
+    let h = '<span class="k">' + (idx + 1) + '</span><span class="l">' + c.label;
+    if (c.done) h += '<span class="note" style="color:var(--dim)">✓ İNCELENDİ</span>';
+    else if (c.locked) h += '<span class="lock">[KİLİTLİ] ' + c.lockText + '</span>';
+    else if (c.note) h += '<span class="note">' + c.note + '</span>';
+    b.innerHTML = h + '</span>';
+    if (c.locked || c.done) b.disabled = true;
+    else b.onclick = (e) => {
+      e.stopPropagation(); sfx.click();
+      box.querySelectorAll("button").forEach(x => x.disabled = true);
+      c.act();
+    };
+    box.appendChild(b);
+  });
+}
+
+/* ================= SCENE ENGINE ================= */
+const LABELS = {
+  storm: "DIŞ ORTAM · RÜZGÂR 92 KM/S · OSİLOSKOP 44.8 MHz",
+  scope: "ALICI · 44.8 MHz · YASAKLI BANT",
+  camera: "KAM-2 · DIŞ KAPI · TERMAL KATMAN",
+  dark: "SİNYAL YOK · ANA GÜÇ 0%",
+  dawn: "07:40 · TİPİ DİNDİ · GÖRÜŞ AÇIK"
+};
+function go(id){
+  const sc = SCENES[id];
+  if (cleanupMini){ cleanupMini(); cleanupMini = null; }
+  current = sc;
+  if (!sc.end){
+    const drain = sc.drain == null ? 2 : sc.drain;
+    if (drain) mod("energy", -drain);
+  }
+  if (sc.onEnter) sc.onEnter();
+  if (!sc.end && state.energy <= 0){ decide("İstasyonun enerjisi tükendi."); return go("son_karanlik"); }
+  if (sc.end){
+    state.ending = sc.end;
+    try {
+      const k = "sinyal7_endings";
+      const s = JSON.parse(localStorage.getItem(k) || "[]");
+      if (!s.includes(sc.end.id)) s.push(sc.end.id);
+      localStorage.setItem(k, JSON.stringify(s));
+    } catch(e){}
+  }
+  viz.target = sc.tension; viz.mode = sc.visual || "storm";
+  $("#vizLabel").textContent = LABELS[viz.mode];
+  sfx.setTension(sc.tension);
+  $("#clock").textContent = sc.time;
+  $("#sTitle").textContent = sc.title;
+  $("#sTime").textContent = sc.time;
+  $("#mini").innerHTML = ""; $("#choices").innerHTML = "";
+  window.scrollTo({ top: Math.max(0, $("#story").offsetTop - 240), behavior: "smooth" });
+  typeOut(sc.text(), () => {
+    if (sc.after) sc.after();
+    if (sc.mini) sc.mini();
+    renderChoices(sc.choices());
+  });
+}
+function shake(){ const a = $("#app"); a.classList.remove("shake"); void a.offsetWidth; a.classList.add("shake"); }
+
+/* ================= MINI-GAME 1: FREQUENCY ================= */
+const HIDDEN = "…BURASI İSTASYON 6… ADIM SELİN ARDA… JENERATÖR ÖLDÜ… SAATLER HEP AYNI YERDE DURUYOR: DÖRT ON YEDİ… DÖRT ON YEDİ… LÜTFEN… YALNIZ DEĞİLİM, AMA KEŞKE OLSAYDIM…";
+function freqGame(){
+  const m = $("#mini");
+  m.innerHTML =
+    '<div class="freq">' +
+      '<div class="freq-top"><span>ALICI · İNCE AYAR</span><b id="fq">41.2 MHz</b></div>' +
+      '<div class="frow"><button class="nudge" data-d="-0.1" aria-label="Azalt">−</button>' +
+      '<input type="range" id="fs" min="40" max="50" step="0.1" value="41.2" aria-label="Frekans">' +
+      '<button class="nudge" data-d="0.1" aria-label="Artır">+</button></div>' +
+      '<div class="clar"><span>NETLİK</span><div class="bar"><i id="fcb"></i></div><span id="fcp">0%</span></div>' +
+      '<div class="fmsg" id="fmsg"></div>' +
+      '<div class="fst" id="fst">PARAZİT YOĞUN · HEDEF: YASAKLI BANT</div>' +
+    '</div>';
+  m.addEventListener("click", e => e.stopPropagation());
+  const sl = $("#fs"), fq = $("#fq"), bar = $("#fcb"), pct = $("#fcp"), msg = $("#fmsg"), st = $("#fst");
+  const GL = "▓▒░#%&@*/\\|<>¦";
+  let clarity = 0, hold = 0, locked = false;
+  function calc(){
+    const f = +sl.value; fq.textContent = f.toFixed(1) + " MHz";
+    const d = Math.abs(f - 44.8);
+    clarity = d < 0.05 ? 1 : Math.pow(Math.max(0, 1 - d / 3), 2) * 0.9;
+    bar.style.width = Math.round(clarity * 100) + "%"; pct.textContent = Math.round(clarity * 100) + "%";
+    viz.noise = 1 - clarity; sfx.setStatic((1 - clarity) * 0.22 + 0.02);
+  }
+  m.querySelectorAll(".nudge").forEach(b => b.onclick = () => {
+    if (locked) return;
+    sl.value = (Math.round((+sl.value + (+b.dataset.d)) * 10) / 10).toFixed(1); sfx.click(); calc();
+  });
+  sl.addEventListener("input", calc);
+  calc();
+  const timer = setInterval(() => {
+    let out = "";
+    for (const ch of HIDDEN) out += (ch === " " || ch === "…" || Math.random() < clarity) ? ch : GL[(Math.random() * GL.length) | 0];
+    msg.textContent = out;
+    if (clarity >= 1){
+      hold += 80;
+      st.textContent = "SİNYAL OTURUYOR " + "■".repeat(Math.min(10, hold / 100 | 0)) + "□".repeat(Math.max(0, 10 - (hold / 100 | 0)));
+      if (hold >= 1000) lock();
+    } else {
+      hold = 0;
+      st.textContent = clarity < .3 ? "PARAZİT YOĞUN · HEDEF: YASAKLI BANT" : clarity < .75 ? "BİR SES SEÇİLİYOR · YAKLAŞIYORSUN" : "ÇOK YAKIN · İNCE AYAR…";
+    }
+  }, 80);
+  function lock(){
+    locked = true; clearInterval(timer);
+    msg.textContent = HIDDEN; msg.classList.add("locked");
+    sl.disabled = true; m.querySelectorAll(".nudge").forEach(b => b.disabled = true);
+    st.textContent = "◉ SİNYAL KİLİTLENDİ · 44.8 MHz";
+    viz.noise = null; sfx.setStatic(0); sfx.success();
+    state.flags.tuned = true;
+    renderChoices(current.choices());
+  }
+  cleanupMini = () => { clearInterval(timer); viz.noise = null; sfx.setStatic(0); };
+}
+
+/* ================= MINI-GAME 2: KEYPAD ================= */
+let kpCode = "", kpFails = 0, kpOpen = false;
+function openKeypad(){
+  kpCode = ""; kpOpen = true;
+  $("#kpMsg").textContent = "DÖRT HANELİ KOD GİRİN"; $("#kpMsg").className = "kp-msg";
+  updKp(); $("#keypad").classList.remove("hidden");
+}
+function closeKeypad(){
+  kpOpen = false; $("#keypad").classList.add("hidden");
+  renderChoices(current.choices());
+}
+function updKp(){ $("#kpDisp").textContent = (kpCode + "____").slice(0, 4); }
+function kpPress(k){
+  if (!kpOpen) return;
+  if (k === "SİL"){ kpCode = kpCode.slice(0, -1); sfx.click(); updKp(); return; }
+  if (k === "GİR"){ submitKp(); return; }
+  if (kpCode.length >= 4) return;
+  kpCode += k; sfx.key(); updKp();
+  if (kpCode.length === 4) setTimeout(submitKp, 220);
+}
+function submitKp(){
+  if (kpCode.length < 4) return;
+  const msg = $("#kpMsg");
+  if (kpCode === "0417"){
+    msg.textContent = "KİLİT AÇILDI"; msg.className = "kp-msg ok"; sfx.success();
+    state.flags.kasa = true;
+    decide("Kasanın şifresini çözdün: 04:17.");
+    setTimeout(() => { kpOpen = false; $("#keypad").classList.add("hidden"); go("gunluk"); }, 700);
+    return;
+  }
+  kpFails++; sfx.error();
+  const c = $("#kpCard"); c.classList.remove("shake-x"); void c.offsetWidth; c.classList.add("shake-x");
+  msg.className = "kp-msg err";
+  msg.textContent = kpFails >= 2 ? "HATALI KOD · Bu gece bir saat sürekli tekrar ediyor. Saat ve dakika." : "HATALI KOD";
+  kpCode = ""; updKp();
+}
+(function buildKp(){
+  const keys = ["1","2","3","4","5","6","7","8","9","SİL","0","GİR"];
+  $("#kpGrid").innerHTML = keys.map(k => '<button data-k="' + k + '"' + (k.length > 1 ? ' class="fn"' : "") + '>' + k + '</button>').join("");
+  $("#kpGrid").addEventListener("click", e => { const b = e.target.closest("button"); if (b) kpPress(b.dataset.k); });
+  $("#kpClose").onclick = () => { sfx.click(); closeKeypad(); };
+})();
+
+/* ================= SCENES ================= */
+const SCENES = {
+  vardiya: {
+    time: "03:12", title: "I · GECE VARDİYASI", tension: .15, visual: "storm", drain: 0,
+    text: () => [
+      "Rüzgâr yedi saattir istasyonun çelik kaburgalarına aynı adı fısıldıyor. Sen o adı bilmiyorsun. Bilmemek, bu vardiyanın tek tesellisi.",
+      "İstasyon 7. Kutup Dairesi'nin üç yüz kırk kilometre içinde, en yakın insandan üç günlük paletli araç mesafesinde bir dinleme noktası. Termometre eksi kırk biri gösteriyor. Masandaki çay çoktan buz tuttu.",
+      "# 03:12 · GECE VARDİYASI · OPERATÖR: SEN · PERSONEL: 1",
+      "Alıcı panelinde kırmızı bir ışık kendiliğinden yanıyor. Bant göstergesi kimsenin dokunmaması gereken bir sayıya kilitlenmiş: 44.8 MHz. Yönetmelik bu frekansı tek kelimeyle tanımlıyor: YASAKLI.",
+      "Hoparlörden önce parazit geliyor. Sonra parazitin içinden nefese benzer bir şey."
+    ],
+    choices: () => [
+      { label: "Kulaklığı tak ve yasaklı frekansı dinle", act: () => { decide("Çağrıyı hemen dinledin."); go("parazit"); } },
+      { label: "Önce jeneratör odasına in, yedek aküyü kontrol et", note: "−3% enerji · vakit kaybı", act: () => { state.flags.aku = true; mod("energy", -3); decide("Önce yedek aküyü kontrol ettin."); go("parazit"); } }
+    ]
+  },
+
+  parazit: {
+    time: "03:19", title: "II · PARAZİT", tension: .3, visual: "scope",
+    text: () => [
+      state.flags.aku ? "Jeneratör odasından döndüğünde ellerin yağ ve buz kokuyor. Yedek akü dolu, kutup başları temiz. En azından bir şey yolunda." : null,
+      "Kulaklığın içinde dünya daralıyor. Parazit, kuru yaprakların üstünde yürüyen binlerce ayak gibi hışırdıyor.",
+      "Parazitin altında bir ses var. Kelimeler kırık cam gibi geliyor; birini tuttuğunda öteki elinden kayıyor.",
+      "# İNCE AYAR GEREKLİ · SİNYALİ 44.8 MHz BANDINA KİLİTLE VE BİR SANİYE TUT"
+    ],
+    mini: () => freqGame(),
+    choices: () => state.flags.tuned
+      ? [{ label: "Mesajı kayda al ve yanıt ver", act: () => { addEv("sinyal"); decide("Sinyali 44.8 MHz'e kilitledin, gizli mesajı kaydettin."); go("ses"); } }]
+      : [{ label: "Ayarı bırak; parazitin içinden yanıt ver", note: "Gizli mesaj kaybolur", act: () => { mod("trust", -5); decide("Frekansı ayarlamadan yanıt verdin."); go("ses"); } }]
+  },
+
+  ses: {
+    time: "03:26", title: "III · SES", tension: .38, visual: "scope",
+    text: () => [
+      "Mandala bastığında kendi sesin sana yabancı geliyor. Haftalardır kimseyle konuşmamıştın.",
+      state.flags.tuned ? null : "Kelimelerin yarısı parazitte kayboluyor. Ama ismi duyuyorsun.",
+      "> “İstasyon 7... duyuyor musun? Ben Selin. Selin Arda. İstasyon 6'dayım. Ya da ondan geriye ne kaldıysa.”",
+      "Kadının sesi kısık, dişleri birbirine çarpıyor. Arkasında rüzgâr yok. Başka bir şey uğulduyor, sanki çok uzakta bir koro aynı notayı bırakmadan tutuyor.",
+      "> “Altı kişilik bir ekiptik. Üç gün önce geldik. Şimdi... şimdi yalnızca ben varım. Sanırım.”",
+      "İstasyon 6 yedi yıldır kapalı. Haritada üzerinde kırmızı bir çarpı var ve kimse o çarpının nedenini konuşmuyor."
+    ],
+    choices: () => [
+      { label: "Kimliğini doğrula: hangi birim, kimin emri?", act: () => { state.flags.s3 = "kimlik"; state.flags.kimlik = true; mod("trust", 10); decide("Arayanın kimliğini telsizden sorguladın."); go("ses2"); } },
+      { label: "Ona gerçeği söyle: yalnızsın ve kimse gelmeyecek", act: () => { state.flags.s3 = "itiraf"; mod("trust", 20); decide("Telsizdeki sese yalnız olduğunu itiraf ettin."); go("ses2"); } },
+      { label: "Yanıt verme. Sessizce kaydet, spektrumu incele", act: () => { state.flags.s3 = "sessiz"; mod("trust", -10); decide("Yanıt vermeden sesi kaydedip inceledin."); go("ses2"); } }
+    ]
+  },
+
+  ses2: {
+    time: "03:31", title: "III · YANIT", tension: .42, visual: "scope",
+    text: () => {
+      const s = state.flags.s3;
+      const a = s === "kimlik" ? [
+        "> “Kuzey Sistemleri Araştırma Birimi. Sicilim yedi-yedi-üç-bir. Emir... emir Ankara'dan gelmedi. Daha yukarıdan.”",
+        "Bir an susuyor. Uğultu yükseliyor, sonra geri çekiliyor.",
+        "> “Beni kayıtlarınızda bulabilirsin. Arşivinize bak. Lütfen.”"
+      ] : s === "itiraf" ? [
+        "> “O hâlde iki yalnız insanız.”",
+        "Gülüyor. Kısa, kırık bir gülüş, ama gerçek. Bu gece duyduğun ilk sıcak şey.",
+        "> “Bunu hatırlayacağım, İstasyon 7. Biri bana yalan söylemedi. Arşivinize bak. 1987'de ne olduğunu sana anlatmadılar, değil mi?”"
+      ] : [
+        "Spektrum ekranında sesin izi beliriyor. İnsan sesinde nefes boşlukları olur; cümlelerin arasında küçük vadiler. Bu seste vadi yok.",
+        "Ama ekranın en altında, çok derinde, ikinci bir iz var. Daha zayıf, daha yavaş. Sanki biri gerçekten nefes alıyor.",
+        "> “Orada mısın? Lütfen... Burada en kötüsü sessizlik.”"
+      ];
+      return a.concat(["Arşiv odası koridorun sonunda. Kapısındaki toza yıllar önce yazılmış bir uyarı hâlâ okunuyor: YALNIZCA YETKİLİ PERSONEL."]);
+    },
+    choices: () => [
+      { label: "Arşiv odasına in", act: () => go("arsiv") },
+      { label: "Telsizin başından ayrılma", note: "Arşiv atlanır", act: () => { decide("Arşive inmedin, telsizin başında kaldın."); go("karartma"); } }
+    ]
+  },
+
+  arsiv: {
+    time: "03:38", title: "IV · ARŞİV", tension: .32, visual: "storm", drain: 0,
+    onEnter: () => { state.flags.arsivN = (state.flags.arsivN || 0) + 1; if (state.flags.arsivN === 1) mod("energy", -2); },
+    text: () => state.flags.arsivN === 1 ? [
+      "Arşiv odası istasyonun geri kalanından daha soğuk. Floresan lamba tıkırdayarak yanıyor ve her tık bir parça enerjinin gittiğini hatırlatıyor.",
+      "Üç şey dikkatini çekiyor: metal dolapta İstasyon 6'nın personel dosyası, kırmızı mühürlü bir olay raporu ve masanın altına vidalanmış, dört haneli kilitli küçük bir kasa.",
+      "# HER İNCELEME ENERJİ TÜKETİR (−6%)"
+    ] : [
+      "Lamba tıkırdamaya devam ediyor. Koridorun ucundaki telsizden adına benzer bir şey duyuluyor. Belki de yalnızca rüzgârdır."
+    ],
+    choices: () => [
+      { label: "Personel dosyasını incele", note: "−6% enerji", done: has("personel"), act: () => go("personel") },
+      { label: "Kırmızı mühürlü olay raporunu aç", note: "−6% enerji", done: has("rapor"), act: () => go("rapor") },
+      { label: "Şifreli kasayı açmayı dene", note: "Dört haneli kod", done: has("gunluk"), act: () => openKeypad() },
+      { label: "Arşivden çık, telsize dön", act: () => { decide("Arşivden " + ["personel","rapor","gunluk"].filter(has).length + " belgeyle çıktın."); go("karartma"); } }
+    ]
+  },
+
+  personel: {
+    time: "03:41", title: "IV · DOSYA 6/P", tension: .3, visual: "storm", drain: 0,
+    onEnter: () => mod("energy", -6),
+    text: () => [
+      "# DOSYA 6/P · İSTASYON 6 PERSONEL KAYDI · GİZLİ",
+      "= 1987 KIŞ DÖNEMİ: Dr. Elif Kaya (ekip lideri, akustik) · Oğuz Tan (teknisyen) · Mert Yalın (telsiz) · Nur Ece Saydam (doktor).",
+      "Dördünün de durum hanesine aynı daktiloyla aynı şey yazılmış: KAYIP · ARAMA SONLANDIRILDI.",
+      "Dosyanın arkasına daha yeni bir kâğıt zımbalanmış. Mürekkebi hâlâ parlak.",
+      "= 1994 GİZLİ KEŞİF EKİBİ · 6 KİŞİ · Son satır: S. ARDA · SİCİL 7731 · AKUSTİK ANALİZ",
+      "Selin Arda gerçek bir isim. En azından bir kâğıtta."
+    ],
+    after: () => addEv("personel"),
+    choices: () => [{ label: "Dosyayı kapat, arşive dön", act: () => go("arsiv") }]
+  },
+
+  rapor: {
+    time: "03:44", title: "IV · OLAY RAPORU", tension: .42, visual: "storm", drain: 0,
+    onEnter: () => mod("energy", -6),
+    text: () => [
+      "# OLAY RAPORU K-7 · 17 ŞUBAT 1987 · ÇOK GİZLİ",
+      "= “02:40 itibarıyla 44.8 MHz bandında, buz tabakasının üç yüz metre altından modüle bir sinyal alınmıştır. Sinyal kısa süre içinde istasyon personelinin seslerini taklit etmeye başlamıştır.”",
+      "= “Personel, dış kapının ardından kendi seslerini duyduklarını bildirmiştir. İstasyon 6'nın son yayını saat 04:17'de yapılmıştır. Sonrasında yalnızca o saat tekrarlanmıştır.”",
+      "Raporun altında kırmızı kalemle çerçevelenmiş bir protokol var:",
+      "# K-7 KARANTİNA · 1) 44.8 BANDINI YAK · 2) DIŞ KAPILARI MÜHÜRLE · 3) SES NE DERSE DESİN, KİMİN SESİYLE KONUŞURSA KONUŞSUN: AÇMA"
+    ],
+    after: () => addEv("rapor"),
+    choices: () => [{ label: "Raporu katla, arşive dön", act: () => go("arsiv") }]
+  },
+
+  gunluk: {
+    time: "03:47", title: "IV · ŞAHSİ GÜNLÜK", tension: .5, visual: "storm", drain: 0,
+    text: () => [
+      "Kasanın içinde deri kaplı bir günlük ve üzerinde “44.8 · HAM” yazan üç ses makarası var.",
+      "# DR. ELİF KAYA · ŞAHSİ GÜNLÜK · SON SAYFALAR",
+      "= “Bakanlık 44.8'i biliyordu. Bizi buraya ölçüm yapmaya değil, yem olmaya gönderdiler. Yankının bir insanı ne kadar sürede öğrendiğini görmek istiyorlar.”",
+      "= “Yankı yalan söylemez, yalnızca tekrar eder. Sesi kusursuz, sıcaklığı yok. Bir termal kamera bin sorudan daha dürüsttür.”",
+      "= “Bunu kim okuyorsa: makaraları yayınla. Bütün frekanslardan. Dünya bilmeli. Işıklar sönmeden.”",
+      "Son sayfadaki saat, kalemin kâğıdı yırttığı yerde bitiyor: 04:17."
+    ],
+    after: () => addEv("gunluk"),
+    choices: () => [{ label: "Makaraları cebine koy, arşive dön", act: () => go("arsiv") }]
+  },
+
+  karartma: {
+    time: "03:51", title: "V · KARARTMA", tension: .6, visual: "storm",
+    onEnter: () => { mod("energy", -15); sfx.hit(); shake(); },
+    text: () => [
+      "Koridorda yürürken ışıklar bir, iki, üç kez göz kırpıyor. Sonra istasyonun kalbi, jeneratör, boğulan bir hayvan gibi hırıldayıp susuyor.",
+      "Karanlıkta yalnızca telsizin kırmızı ışığı ve 44.8'in yeşil rakamları yanıyor. Telsiz jeneratör olmadan da çalışıyor. Bunu daha önce hiç düşünmemiştin.",
+      "> “İstasyon 7? Işıklarınız... buradan görebiliyorum. Söndü, değil mi? Yürüyorum. Size doğru yürüyorum.”",
+      "# UYARI · ANA GÜÇ KESİLDİ · ENERJİ KRİTİK DÜŞÜŞTE"
+    ],
+    choices: () => [
+      state.flags.aku
+        ? { label: "Kontrol ettiğin yedek aküyü devreye al", note: "+25% enerji", act: () => { mod("energy", 25); decide("Yedek aküyü devreye aldın."); go("kapi"); } }
+        : { label: "Yedek aküyü devreye al", locked: true, lockText: "Akü vardiya başında kontrol edilmedi" },
+      { label: "Isıtıcıları kapat, soğuğa dayan", note: "+12% enerji", act: () => { mod("energy", 12); decide("Isıtıcıları kapatıp soğuğu seçtin."); go("kapi"); } },
+      { label: "Vericiyi kapat, telsiz sussun", note: "+18% enerji · bağlantı kopar", act: () => { mod("energy", 18); mod("trust", -20); state.flags.verici = true; decide("Vericiyi kapatıp sesi susturdun."); go("kapi"); } },
+      { label: "Hiçbir şeye dokunma, jeneratörün toparlanmasını bekle", note: "Enerji düşmeye devam eder", act: () => { mod("energy", -12); decide("Karanlıkta jeneratörü bekledin."); go("kapi"); } }
+    ]
+  },
+
+  kapi: {
+    time: "04:05", title: "VI · KAPI", tension: .74, visual: "storm", drain: 0,
+    onEnter: () => {
+      state.flags.kapiN = (state.flags.kapiN || 0) + 1;
+      if (state.flags.kapiN === 1){ mod("energy", -2); setTimeout(() => sfx.knock(), 2600); }
+    },
+    text: () => state.flags.kapiN === 1 ? [
+      "Kırk dakika geçiyor. Belki daha fazla. Bu gece saatlere güvenilmiyor.",
+      state.flags.verici ? "Vericinin fişini kendi ellerinle çekmiştin. Yine de hoparlör bir kez cızırdıyor, sonra susuyor. Ses bu kez telsizden gelmiyor." : "> “Buradayım. Kapınızın önündeyim. Lütfen.”",
+      "Dış kapıya üç kez vuruluyor. Düzenli, sabırlı, eldivenli bir el gibi.",
+      "Kapının yanındaki interkomdan aynı ses geliyor, bu kez rüzgârın üstünden ve çok yakından:",
+      "> “Soğuğu artık hissetmiyorum. Bunun iyiye işaret olmadığını biliyorum.”",
+      "# KAPI MÜHÜRSÜZ · DIŞ SICAKLIK −44°C"
+    ] : [
+      "Vuruşlar duruyor, sonra yeniden başlıyor. İnterkomun ızgarasından buğu gibi bir hışırtı geliyor. Biri orada, ya da bir şey."
+    ],
+    choices: () => [
+      { label: "Dış kamerayı aç, termal katmana geç", note: "−10% enerji", done: has("kamera"), act: () => go("kamera") },
+      has("personel")
+        ? { label: "İnterkomdan sicil numarasını sor", done: !!state.flags.sicil, act: () => go("sicil") }
+        : { label: "İnterkomdan sicil numarasını sor", locked: true, lockText: "Doğrulamak için personel dosyası gerekli" },
+      { label: "Kapıdan uzaklaş, telsize dön", act: () => go("iki_ses") }
+    ]
+  },
+
+  kamera: {
+    time: "04:08", title: "VI · KAM-2", tension: .7, visual: "camera", drain: 0,
+    onEnter: () => { mod("energy", -10); mod("trust", has("gunluk") ? 20 : 10); },
+    text: () => [
+      "Monitör karlı bir griyle uyanıyor. KAM-2, dış kapı. Rüzgâr kamerayı sallıyor ve görüntü her sarsıntıda bir kare geride kalıyor.",
+      "Kapının önünde bir figür var. Kapüşonlu, eğik, tek elini kapıya dayamış.",
+      "Termal katmanı açıyorsun. Göğsünde soluk, turuncu bir leke beliriyor. Sıcaklık. Az, ama var.",
+      has("gunluk")
+        ? "Elif Kaya'nın cümlesi kulağında çınlıyor: Yankının sıcaklığı yok. Kapıdaki her kimse, damarlarında kan dolaşıyor."
+        : "Bunun ne anlama geldiğini bilmiyorsun. Ama bu soğuk gecede ekranın en sıcak noktası o.",
+      "Arkasında, tipinin silmeye yetişemediği ayak izleri İstasyon 6'nın yönüne uzanıyor."
+    ],
+    after: () => { addEv("kamera"); decide("Kapıyı termal kamerayla inceledin."); },
+    choices: () => [{ label: "Kamerayı kapat", act: () => go("kapi") }]
+  },
+
+  sicil: {
+    time: "04:10", title: "VI · DOĞRULAMA", tension: .72, visual: "storm", drain: 0,
+    onEnter: () => { state.flags.sicil = true; mod("trust", state.flags.kimlik ? 5 : 15); },
+    text: () => [
+      "> “Sicil numaram mı?” Bir duraksama. Rüzgâr. “Yedi... yedi-yedi-üç-bir. Neden soruyorsun?”",
+      state.flags.kimlik
+        ? "Doğru. Ama bu numarayı bir saat önce telsizden kendisi söylemişti. 44.8'i dinleyen her şey artık onu biliyor."
+        : "Doğru. Bu numarayı yalnızca arşivindeki zımbalı bir kâğıt biliyor. Bir de kapının öbür tarafındaki kadın."
+    ],
+    after: () => decide("Kapıdakinin sicil numarasını doğruladın."),
+    choices: () => [{ label: "İnterkomu bırak", act: () => go("kapi") }]
+  },
+
+  iki_ses: {
+    time: "04:14", title: "VII · İKİ SES", tension: .88, visual: "storm",
+    onEnter: () => { sfx.hit(); shake(); },
+    text: () => [
+      state.flags.verici ? "Verici kapalı. Fişi duvardan sarkıyor. Yine de hoparlör kendiliğinden açılıyor." : "Telsize döndüğünde hoparlör kendiliğinden açılıyor.",
+      "> “İstasyon 7, beni duyuyor musun? Ben Selin. Hâlâ İstasyon 6'dayım. Hiçbir yere gitmedim. Kapındaki ben değilim.”",
+      "Aynı ses. Aynı titreme. Aynı kırık gülüş. Kapıya bir kez daha vuruluyor.",
+      "> “Kapındaki ben değilim,” diyor telsiz. Kapının ardından, rüzgârın içinden, aynı anda: “Telsizdeki ben değilim.”",
+      "Duvardaki saat 04:17'yi gösteriyor ve kıpırdamıyor."
+    ],
+    choices: () => [
+      { label: "Telsizdeki sese kulak ver", note: "−5% enerji", act: () => { mod("trust", -15); mod("energy", -5); decide("Telsizdeki sese inandın."); go("karar"); } },
+      { label: "Telsizin sesini kıs, kapıya yürü", act: () => { mod("trust", 5); decide("Telsizi susturup kapıya yürüdün."); go("karar"); } }
+    ]
+  },
+
+  karar: {
+    time: "04:17", title: "VIII · 04:17", tension: 1, visual: "storm",
+    text: () => [
+      "Kapıyla telsiz arasında, karanlık bir koridorun ortasında duruyorsun. Elinde bir fener, cebinde arşivden aldığın kâğıtlar.",
+      "Fenerin ışığında nefesin buhar olup dağılıyor. Vuruşlar bir kalp atışının ritmine oturmuş.",
+      "# ENERJİ %" + state.energy + " · GÜVEN %" + state.trust + " · KANIT " + state.ev.length + "/6",
+      "Bu gece bu istasyonda verilecek son karar senin."
+    ],
+    choices: () => {
+      const n = state.ev.length;
+      return [
+        { label: "Kapının sürgüsünü çek", act: () => { decide("04:17 · Kapıyı açtın."); go(state.trust >= 55 ? "son_kurtarma" : "son_yanki"); } },
+        (has("rapor") && n >= 3)
+          ? { label: "K-7 Karantina Protokolünü başlat", act: () => { decide("04:17 · K-7 Karantina Protokolünü başlattın."); go("son_protokol"); } }
+          : { label: "K-7 Karantina Protokolünü başlat", locked: true, lockText: "Olay raporu ve en az 3 kanıt gerekli" },
+        (has("gunluk") && state.flags.tuned && n >= 5)
+          ? { label: "Makaraları vericiye tak, gerçeği bütün frekanslardan yayınla", note: "Kalan bütün enerji harcanır", act: () => { decide("04:17 · Arşivi bütün frekanslardan yayınladın."); go("son_yayin"); } }
+          : { label: "Gerçeği bütün frekanslardan yayınla", locked: true, lockText: "Gizli günlük, 44.8 kilidi ve en az 5 kanıt gerekli" },
+        { label: "Hiçbir şey yapma. Sabahı bekle.", act: () => { decide("04:17 · Hiçbir şey yapmadın, sabahı bekledin."); go("son_karanlik"); } }
+      ];
+    }
+  },
+
+  /* ------------- ENDINGS ------------- */
+  son_kurtarma: {
+    time: "07:40", title: "SON · KURTARMA", tension: .1, visual: "dawn",
+    end: { id: "kurtarma", name: "KURTARMA SONU", sub: "Sinyale güvendin. Kapının ardında bir insan vardı." },
+    text: () => [
+      "Sürgüyü çektiğin anda rüzgâr içeri bir yük gibi devriliyor. Kar, fener ışığında bir an asılı kalıyor.",
+      "Kar perdesinin içinde bir insan duruyor. Kirpikleri buz tutmuş, dudakları morarmış, eldivenlerinden biri yok. Seni görünce dizlerinin üstüne çöküyor.",
+      "Onu sürükleyip ısıtıcının yanına yatırıyorsun. Nabzı var. Yavaş, inatçı, insan.",
+      "Arkanda telsiz son bir kez cızırdıyor: “Kapındaki ben değil...” Ses inceliyor, kendi yankısında boğuluyor ve 44.8'in yeşil rakamları ilk kez sönüyor.",
+      "Sabah 07:40'ta, tipi dinince, kurtarma helikopterinin rotorları ufku dövüyor. Selin Arda battaniyenin altından sana bakıyor. Bütün gece cümlelerini toparlayamayan o ses şimdi tek bir kelime söylüyor:",
+      "> “Geldin.”",
+      "Saatler yeniden ilerliyor."
+    ],
+    choices: () => [{ label: "Vardiya raporunu aç", act: showReport }]
+  },
+
+  son_protokol: {
+    time: "07:40", title: "SON · PROTOKOL", tension: .45, visual: "storm",
+    end: { id: "protokol", name: "PROTOKOL SONU", sub: "Kanıtları birleştirdin. Kapı hiç açılmadı." },
+    onEnter: () => { sfx.hit(); shake(); },
+    text: () => [
+      "Kırmızı kapağı kaldırıyorsun. Altındaki anahtar yedi yıldır kimsenin dokunmadığı kadar soğuk.",
+      "K-7 devreye giriyor. Dış kapıların hidrolik sürgüleri birer birer yerine oturuyor: tok, kesin, geri dönüşsüz. 44.8 bandının devre kartı duman çıkararak yanıyor.",
+      "Kapıdaki vuruşlar hızlanıyor. Sonra ses değişiyor. Selin'in sesi incelip kalınlaşıyor; önce bir erkeğe, sonra bir çocuğa, en sonunda sana dönüşüyor. Kendi sesin, kapının ardından adını söylüyor.",
+      "Cevap vermiyorsun. Protokol, cevap vermemekten ibaret.",
+      "Sabaha karşı vuruşlar duruyor. Kurtarma ekibi 07:40'ta geldiğinde kapının önündeki karda tek bir iz yok. Raporuna tek satır yazıyorsun: “K-7 uygulandı. Personel: 1. Kayıp: yok.”",
+      has("kamera") ? "Bazen KAM-2'deki o soluk, turuncu lekeyi hatırlıyorsun. Sıcaktı. Bu düşünceyi bir daha aklına getirmemeye karar veriyorsun." : null,
+      "Yıllar sonra, bazı gecelerde, telefon çaldığında açmadan önce bir an duraksayacaksın."
+    ],
+    choices: () => [{ label: "Vardiya raporunu aç", act: showReport }]
+  },
+
+  son_yayin: {
+    time: "04:17", title: "SON · SİNYAL KAYBI (GİZLİ)", tension: .3, visual: "dark",
+    end: { id: "yayin", name: "SİNYAL KAYBI · GİZLİ SON", sub: "Gerçeği dünyaya yayınladın. İstasyon karardı, gerçek kararmadı." },
+    onEnter: () => { state.energy = 0; renderHud(); },
+    text: () => [
+      "Makaraları tek tek vericiye takıyorsun. 1987'den kalma bir ses, Elif Kaya'nın sesi, karanlık koridorlarda yankılanıyor.",
+      "Bütün bantları açıyorsun: askerî, sivil, denizcilik, amatör. İstasyonun son enerjisi tek bir yayına akıyor.",
+      "> “Bakanlık 44.8'i biliyordu. Bizi buraya yem olmaya gönderdiler...”",
+      "Kapıdaki vuruşlar duruyor. Telsizdeki ses susuyor. Sanki ikisi de dinliyor.",
+      "Enerji göstergesi sıfıra iniyor. Işıklar, verici, ısıtıcı; hepsi tek bir nefeste sönüyor. Karanlıkta yalnızca kendi nefesini duyuyorsun.",
+      "Üç gün sonra Oslo'da bir amatör telsizci, Reykjavik'te bir gemi kaptanı ve Ankara'da bir gazeteci aynı kaydı yayımlıyor. İstasyon 6 dosyası yedi yıl sonra yeniden açılıyor.",
+      "# SİNYAL KAYBOLDU. GERÇEK KAYBOLMADI."
+    ],
+    choices: () => [{ label: "Vardiya raporunu aç", act: showReport }]
+  },
+
+  son_yanki: {
+    time: "04:17", title: "SON · SİNYAL KAYBI (YANKI)", tension: .95, visual: "dark",
+    end: { id: "yanki", name: "SİNYAL KAYBI · YANKI", sub: "Kapıyı açtın, ama ona yeterince güvenmemiştin. Yankı içeri girdi." },
+    onEnter: () => { sfx.hit(); shake(); state.energy = 0; renderHud(); },
+    text: () => [
+      "Sürgüyü çekiyorsun. Rüzgâr içeri doluyor, kar fener ışığında asılı kalıyor.",
+      "Kapının önünde kimse yok.",
+      "Yalnızca ses var. Çok yakından, kulağının dibinden, senin sesinle: “Teşekkür ederim.”",
+      "Arkanda bütün ışıklar aynı anda sönüyor. 44.8'in yeşil rakamları bir kez yanıp sönüyor, sonra başka bir sayıya kayıyor. Başka bir istasyon. Başka bir operatör.",
+      "Ertesi hafta İstasyon 8'in gece vardiyasında yasaklı bir frekanstan yardım çağrısı geliyor. Arayan, İstasyon 7'den konuştuğunu söylüyor."
+    ],
+    choices: () => [{ label: "Vardiya raporunu aç", act: showReport }]
+  },
+
+  son_karanlik: {
+    time: "04:17", title: "SON · SİNYAL KAYBI (KARANLIK)", tension: .9, visual: "dark",
+    end: { id: "karanlik", name: "SİNYAL KAYBI · KARANLIK", sub: "Enerji tükendi. İstasyon 7 sessizliğe gömüldü." },
+    onEnter: () => { state.energy = 0; renderHud(); sfx.hit(); },
+    text: () => [
+      "Işıklar son bir kez titreyip sönüyor. Isıtıcının turuncu teli kararıyor, ardından telsizin kırmızı gözü kapanıyor.",
+      "Karanlıkta yalnızca vuruşlar kalıyor. Sabırlı. Düzenli. Yorulmayan.",
+      "Saat 04:17'de durmuş. Bir daha hiç ilerlemiyor.",
+      "Kurtarma ekibi İstasyon 7'yi üç gün sonra buluyor. Kapı içeriden kilitli. Operatörün masasındaki kayıt bandı hâlâ dönüyor ve bant boyunca senin sesinle tek bir cümle tekrarlanıyor: “Kapındaki ben değilim.”"
+    ],
+    choices: () => [{ label: "Vardiya raporunu aç", act: showReport }]
+  }
+};
+
+/* ================= REPORT ================= */
+function showReport(){
+  const e = state.ending || { id: "?", name: "BİLİNMİYOR", sub: "" };
+  let found = [];
+  try { found = JSON.parse(localStorage.getItem("sinyal7_endings") || "[]"); } catch(x){ found = [e.id]; }
+  if (!found.includes(e.id)) found.push(e.id);
+  const kayipIds = ["karanlik", "yanki", "yayin"];
+  const ends = [
+    { on: found.includes("kurtarma"), n: "I · KURTARMA", d: found.includes("kurtarma") ? "Kapıdaki sese güvendin." : "???" },
+    { on: found.includes("protokol"), n: "II · PROTOKOL", d: found.includes("protokol") ? "K-7'yi uyguladın." : "???" },
+    { on: kayipIds.some(i => found.includes(i)), n: "III · SİNYAL KAYBI", d: [["karanlik", "Karanlık"], ["yanki", "Yankı"], ["yayin", "Gizli: Yayın"]].map(v => found.includes(v[0]) ? v[1] : "???").join(" · ") }
+  ];
+  const count = new Set(found.map(i => kayipIds.includes(i) ? "kayip" : i)).size;
+  const html =
+    '<div class="rp-h"><span>VARDİYA RAPORU · İSTASYON 7</span><span>14.01.1994 · OPERATÖR: SEN</span></div>' +
+    '<h2 class="rp-end">' + e.name + '</h2>' +
+    '<div class="rp-sub">' + e.sub + '</div>' +
+    '<div class="rp-stats">' +
+      '<div>KANIT<b>' + state.ev.length + ' / 6</b></div>' +
+      '<div>ENERJİ<b>%' + state.energy + '</b></div>' +
+      '<div>GÜVEN<b>%' + state.trust + '</b></div>' +
+      '<div>44.8 KİLİDİ<b>' + (state.flags.tuned ? "EVET" : "HAYIR") + '</b></div>' +
+    '</div>' +
+    '<div class="rp-sec">TOPLANAN KANITLAR</div><ul class="rp-list">' +
+      EV_ORDER.map(id => has(id) ? '<li><span>✓</span>' + EV[id].t + '</li>' : '<li class="off"><span>·</span>— bulunamadı —</li>').join("") +
+    '</ul>' +
+    '<div class="rp-sec">KRİTİK KARARLAR</div><ul class="rp-list">' +
+      state.decisions.map(d => '<li><span>' + d.t + '</span>' + d.text + '</li>').join("") +
+    '</ul>' +
+    '<div class="rp-sec">KEŞFEDİLEN SONLAR · ' + count + ' / 3</div><div class="rp-ends">' +
+      ends.map(x => '<div class="' + (x.on ? "on" : "") + '">' + x.n + '<small>' + x.d + '</small></div>').join("") +
+    '</div>' +
+    '<div class="rp-foot"><span style="font-size:11px;color:var(--dim);letter-spacing:.14em">Her seçim başka bir kapı açar.</span><button class="big" id="btnAgain">TEKRAR OYNA</button></div>';
+  $("#reportCard").innerHTML = html;
+  $("#report").classList.remove("hidden");
+  $("#report").scrollTop = 0;
+  $("#btnAgain").onclick = () => {
+    sfx.click(); $("#report").classList.add("hidden");
+    reset(); renderHud(); go("vardiya");
+  };
+}
+
+/* ================= CONTROLS ================= */
+$("#btnStart").onclick = () => {
+  sfx.init(); sfx.click();
+  $("#start").classList.add("hidden");
+  reset(); renderHud();
+  setTimeout(() => go("vardiya"), 250);
+};
+$("#tSound").onclick = (e) => { sfx.init(); const on = sfx.toggleSound(); e.target.textContent = "SES: " + (on ? "AÇIK" : "KAPALI"); e.target.classList.toggle("off", !on); };
+$("#tAmb").onclick = (e) => { sfx.init(); const on = sfx.toggleAmb(); e.target.textContent = "AMBİYANS: " + (on ? "AÇIK" : "KAPALI"); e.target.classList.toggle("off", !on); };
+$("#tCrt").onclick = (e) => { const off = document.body.classList.toggle("nocrt"); e.target.textContent = "CRT: " + (off ? "KAPALI" : "AÇIK"); e.target.classList.toggle("off", off); sfx.click(); };
+
+document.addEventListener("keydown", (e) => {
+  if (kpOpen){
+    if (/^[0-9]$/.test(e.key)) kpPress(e.key);
+    else if (e.key === "Backspace") kpPress("SİL");
+    else if (e.key === "Enter") kpPress("GİR");
+    else if (e.key === "Escape") closeKeypad();
+    e.preventDefault(); return;
+  }
+  if (!$("#start").classList.contains("hidden") || !$("#report").classList.contains("hidden")) return;
+  if ((e.key === " " || e.key === "Enter") && tw){ e.preventDefault(); tw.finish(); return; }
+  if (/^[1-9]$/.test(e.key) && document.activeElement && document.activeElement.type !== "range"){
+    const b = $("#choices").querySelectorAll("button")[+e.key - 1];
+    if (b && !b.disabled) b.click();
+  }
+});
+
+reset(); renderHud();
+})();
+</script>
+</body>
+</html>
